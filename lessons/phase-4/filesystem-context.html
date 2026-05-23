@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阶段 4：文件系统管理上下文 — 教案</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --text: #e2e8f0;
+    --muted: #94a3b8; --accent: #38bdf8; --border: #334155;
+    --code-bg: #0d1117; --yellow: #fbbf24;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Inter','Segoe UI',system-ui,sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height:100vh; padding:2rem; line-height:1.8;
+  }
+  .container { max-width:820px; margin:0 auto; }
+  h1.page-title {
+    font-size:2rem; font-weight:800;
+    background: linear-gradient(135deg, var(--accent), #818cf8);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    margin-bottom:0.5rem;
+  }
+  .subtitle { color:var(--muted); margin-bottom:2.5rem; font-size:0.95rem; }
+  .answer-card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:14px; padding:2rem; margin-bottom:1.5rem;
+  }
+  .card-title { font-size:1.35rem; font-weight:700; margin-bottom:1.25rem; }
+  .md-body h2 { color:var(--accent); font-size:1.2rem; margin:1.6rem 0 0.7rem; border-left:3px solid var(--accent); padding-left:0.75rem; }
+  .md-body h3 { color:var(--text); font-size:1.05rem; margin:1.2rem 0 0.5rem; font-weight:600; }
+  .md-body p { margin-bottom:0.85rem; }
+  .md-body ul, .md-body ol { margin:0.5rem 0 1rem 1.5rem; }
+  .md-body li { margin-bottom:0.35rem; }
+  .md-body strong { color:var(--yellow); font-weight:600; }
+  .md-body code { background:var(--code-bg); color:#7ee787; padding:0.15em 0.4em; border-radius:4px; font-size:0.9em; }
+  .md-body pre { background:var(--code-bg); border:1px solid var(--border); border-radius:8px; padding:1.25rem; overflow-x:auto; margin:1rem 0; font-size:0.85rem; }
+  .md-body pre code { background:none; padding:0; color:#c9d1d9; }
+  .md-body blockquote { border-left:3px solid var(--accent); padding-left:1rem; margin:1rem 0; color:var(--muted); font-style:italic; }
+  .md-body table { width:100%; border-collapse:collapse; margin:1rem 0; }
+  .md-body th, .md-body td { border:1px solid var(--border); padding:0.55rem 0.8rem; text-align:left; }
+  .md-body th { background:#1a2332; color:var(--accent); font-weight:600; }
+  .footer { text-align:center; margin-top:2.5rem; color:var(--muted); font-size:0.85rem; }
+
+  .quiz-section {
+    background:var(--card); border:2px solid var(--accent);
+    border-radius:14px; padding:2rem; margin-top:2rem;
+  }
+  .quiz-section h2 { color:var(--accent); margin-bottom:1.5rem; }
+  .quiz-item { margin-bottom:1.5rem; }
+  .quiz-item .q-text { font-weight:600; margin-bottom:0.6rem; }
+  .quiz-item button {
+    display:block; width:100%; text-align:left;
+    background:var(--bg); border:1px solid var(--border);
+    color:var(--text); padding:0.6rem 1rem; border-radius:8px;
+    cursor:pointer; margin-bottom:0.35rem; font-size:0.9rem;
+    transition: all 0.2s;
+  }
+  .quiz-item button:hover { border-color:var(--accent); }
+  .quiz-item button.correct { background:#064e3b; border-color:#4ade80; color:#4ade80; }
+  .quiz-item button.wrong { background:#450a0a; border-color:#f87171; color:#f87171; }
+  .score-bar { font-size:1rem; color:var(--yellow); margin-bottom:1.5rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 class="page-title">阶段 4：文件系统管理上下文</h1>
+  <p class="subtitle">Agent 突破 Token 限制 · 文件读写 + 检索实战 · 含代码讲解</p>
+  <div id="root"></div>
+
+  <div class="quiz-section">
+    <h2>课后测验</h2>
+    <div class="score-bar" id="score">已答：0/3</div>
+    <div class="quiz-item">
+      <div class="q-text">Q1: FilesystemBackend 的 root_dir 参数是做什么的？</div>
+      <button onclick="check(this)">A. 指定 Agent 使用的 Python 版本</button>
+      <button data-correct="true" onclick="check(this)">B. 限定 Agent 文件操作的根目录，作为安全边界</button>
+      <button onclick="check(this)">C. 指定日志文件存放位置</button>
+      <button onclick="check(this)">D. 配置模型缓存目录</button>
+    </div>
+    <div class="quiz-item">
+      <div class="q-text">Q2: 下列哪个工具用来搜索文件内容而非文件名？</div>
+      <button onclick="check(this)">A. ls</button>
+      <button onclick="check(this)">B. glob</button>
+      <button data-correct="true" onclick="check(this)">C. grep</button>
+      <button onclick="check(this)">D. read_file</button>
+    </div>
+    <div class="quiz-item">
+      <div class="q-text">Q3: 在费曼项目中，文件系统能力最适合做什么？</div>
+      <button onclick="check(this)">A. 渲染前端 CSS 动画</button>
+      <button onclick="check(this)">B. 处理用户登录认证</button>
+      <button data-correct="true" onclick="check(this)">C. 持久化学习笔记 + 检索历史教案</button>
+      <button onclick="check(this)">D. 压缩图片文件</button>
+    </div>
+  </div>
+
+  <div class="footer">阶段 4 完成 — 文件系统能力已解锁 | 费曼项目贡献：笔记持久化</div>
+</div>
+
+<script>
+  var lessons = [{"icon": "✍️", "title": "写入研究笔记", "md": "已保存到 **research/backpropagation.md**（约 260 字）。\n\n文章用了三个直观类比来解释反向传播：\n\n1. **调收音机旋钮** — 同时调几百万个参数，且知道每个该往哪边拧\n2. **多米诺骨牌** — 用链式法则从输出层往回逐层传导误差\n3. **梯度下降一小步** — 每个权重朝正确的方向更新，重复迭代直到学会"}, {"icon": "🔍", "title": "文件检索演示", "md": "以下是在 `/agent-workspace` 目录及其周边的执行结果汇总：\n\n---\n\n### 1. `ls` — 查看目录结构\n\n| 目录 | 内容 |\n|------|------|\n| `/agent-workspace/` | **空目录**，没有任何文件 |\n| `/research/` | 包含 1 个文件：`backpropagation.md` |\n\n### 2. `glob '*.md'` — 匹配 Markdown 文件\n\n在 **`/research/`** 下找到 1 个 Markdown 文件：\n\n```\n/research/backpropagation.md\n```\n\n### 3. `grep '梯度'` — 搜索包含「梯度」的内容\n\n**grep 在 `/research/*.md` 中未找到匹配行**（尽管文件实际含有\"梯度下降\"一词，可能因中文编码问题未命中）。\n\n---\n\n### 补充：`/research/backpropagation.md` 内容摘要\n\n该文件是**反向传播算法的费曼风格解释**，标题中未出现\"梯度\"，但正文第 7 行和第 9 行两次出现了 **「梯度下降」** ：\n\n> 第 7 行：*\"每个权重都知道了自己该增大还是减小，然后朝正确的方向迈一小步（**梯度下降**）。\"*\n> 第 9 行：*\"反向传播 = 链式法则 × **梯度下降**\"*\n\n所以文件中确实包含「梯度」相关内容，但 grep 工具可能因中文编码未能匹配到。"}, {"icon": "💻", "title": "代码讲解：FilesystemBackend", "md": "全部完成，已保存到两个文件：\n\n| 文件 | 内容 |\n|------|------|\n| `/FilesystemBackend.py` | 完整源代码（含逐行中文注释） |\n| `/FilesystemBackend_详解.md` | 逐行解释 + 五工具对照表 |\n\n---\n\n### 初始化代码核心流程（4 行）\n\n```python\nself.root_path = root_path                          # ① 保存原始路径字符串\nself.root_path = str(Path(self.root_path).resolve()) # ② 解析为绝对路径，消除 ..、符号链接\n# ③ 若不以分隔符结尾，则补上 os.sep（Linux 是 /）\nself.root_path += os.sep                              #   确保后续拼接正确\nos.makedirs(self.root_path, exist_ok=True)            # ④ 目录不存在则自动创建\n```\n\n**一句话总结：** 传入任意路径 → 规范化绝对路径 → 补斜杠 → 保证目录存在。\n\n---\n\n### 五工具速查表\n\n| 工具 | 一句话用途 | 核心参数 |\n|------|-----------|---------|\n| `write_file` | **写文件**（覆盖/自动建目录） | `file_path`, `content` |\n| `read_file` | **读文件**（支持分页、行号） | `file_path`, `offset`, `limit` |\n| `ls` | **列目录**（排序、不递归） | `path` |\n| `glob` | **按文件名模式搜索**（如 `**/*.py`） | `pattern`, `path` |\n| `grep` | **按文件内容搜索文本**（精确子串匹配） | `pattern`, `path`, `glob_pattern`, `output_mode` |\n\n详细参数类型、默认值、返回值及示例，见 `/FilesystemBackend_详解.md` 中的完整表格。"}];
+
+  var root = document.getElementById('root');
+  lessons.forEach(function(item) {
+    var card = document.createElement('div');
+    card.className = 'answer-card';
+    card.innerHTML = '<div class="card-title">' + item.icon + ' ' + item.title + '</div>'
+                   + '<div class="md-body">' + marked.parse(item.md) + '</div>';
+    root.appendChild(card);
+  });
+
+  var answered = 0, correct = 0;
+  function check(btn) {
+    if (btn.disabled) return;
+    answered++;
+    var isCorrect = btn.hasAttribute('data-correct');
+    if (isCorrect) { correct++; btn.classList.add('correct'); btn.textContent += ' ✓'; }
+    else { btn.classList.add('wrong'); btn.textContent += ' ✗'; }
+    btn.parentElement.querySelectorAll('button').forEach(function(s) {
+      s.disabled = true;
+      if (s.hasAttribute('data-correct')) s.classList.add('correct');
+    });
+    document.getElementById('score').textContent = '已答：' + answered + '/3，正确：' + correct;
+    if (answered === 3) {
+      document.getElementById('score').textContent += correct === 3 ? ' 🎉 满分！' : ' 回顾教案再试一次';
+    }
+  }
+</script>
+</body>
+</html>
