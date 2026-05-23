@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阶段 5：task 子智能体委派 — 教案</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --text: #e2e8f0;
+    --muted: #94a3b8; --accent: #38bdf8; --border: #334155;
+    --code-bg: #0d1117; --yellow: #fbbf24; --success: #4ade80;
+    --danger: #f87171; --phase-5: #f59e0b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Inter','Segoe UI',system-ui,sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height:100vh; padding:2rem; line-height:1.8;
+  }
+  .container { max-width:820px; margin:0 auto; }
+  h1.page-title {
+    font-size:2rem; font-weight:800;
+    background: linear-gradient(135deg, var(--accent), #818cf8);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    margin-bottom:0.5rem;
+  }
+  .subtitle { color:var(--muted); margin-bottom:2.5rem; font-size:0.95rem; }
+  .answer-card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:14px; padding:2rem; margin-bottom:1.5rem;
+    transition: border-color 0.3s;
+  }
+  .answer-card:hover { border-color: var(--accent); }
+  .card-title { font-size:1.35rem; font-weight:700; margin-bottom:1.25rem; }
+  .card-icon { font-size:1.5rem; margin-right:0.5rem; }
+
+  .md-body h2 {
+    color:var(--accent); font-size:1.2rem; margin:1.6rem 0 0.7rem;
+    border-left:3px solid var(--accent); padding-left:0.75rem;
+  }
+  .md-body h3 { color:var(--text); font-size:1.05rem; margin:1.2rem 0 0.5rem; font-weight:600; }
+  .md-body p { margin-bottom:0.85rem; }
+  .md-body ul, .md-body ol { margin:0.5rem 0 1rem 1.5rem; }
+  .md-body li { margin-bottom:0.35rem; }
+  .md-body strong { color:var(--yellow); font-weight:600; }
+  .md-body em { color:var(--accent); font-style:italic; }
+  .md-body code {
+    background:var(--code-bg); color:#7ee787;
+    padding:0.15em 0.4em; border-radius:4px; font-size:0.9em;
+  }
+  .md-body pre {
+    background:var(--code-bg); border:1px solid var(--border);
+    border-radius:8px; padding:1.25rem; overflow-x:auto;
+    margin:1rem 0; font-size:0.85rem; line-height:1.6;
+  }
+  .md-body pre code { background:none; padding:0; color:#c9d1d9; }
+  .md-body blockquote {
+    border-left:3px solid var(--accent); padding-left:1rem;
+    margin:1rem 0; color:var(--muted); font-style:italic;
+  }
+  .md-body table { width:100%; border-collapse:collapse; margin:1rem 0; }
+  .md-body th, .md-body td {
+    border:1px solid var(--border); padding:0.55rem 0.8rem; text-align:left;
+  }
+  .md-body th { background:#1a2332; color:var(--accent); font-weight:600; }
+  .md-body hr { border:none; border-top:1px solid var(--border); margin:1.5rem 0; }
+  .md-body img { max-width:100%; border-radius:8px; }
+  .md-body a { color:var(--accent); text-decoration:underline; }
+
+  /* Quiz Section */
+  .quiz-section {
+    background: var(--card); border: 1px solid var(--phase-5);
+    border-radius: 14px; padding: 2rem; margin-top: 2rem;
+  }
+  .quiz-section h2 {
+    font-size:1.5rem; font-weight:700; margin-bottom:0.5rem;
+    color: var(--phase-5);
+  }
+  .quiz-score {
+    font-size:0.95rem; color:var(--muted); margin-bottom:1.5rem;
+  }
+  .quiz-item {
+    background:#162032; border:1px solid var(--border);
+    border-radius:10px; padding:1.25rem; margin-bottom:1rem;
+  }
+  .quiz-item h3 { font-size:1rem; margin-bottom:0.8rem; font-weight:600; }
+  .quiz-options { display:flex; flex-direction:column; gap:0.5rem; }
+  .quiz-options button {
+    text-align:left; padding:0.6rem 1rem;
+    background:var(--code-bg); border:1px solid var(--border);
+    border-radius:8px; color:var(--text); cursor:pointer;
+    font-size:0.9rem; transition: all 0.2s ease;
+  }
+  .quiz-options button:hover:not(:disabled) { border-color:var(--accent); background:#1a2332; }
+  .quiz-options button.correct { background:#14532d; border-color:var(--success); color:var(--success); }
+  .quiz-options button.wrong { background:#7f1d1d; border-color:var(--danger); color:var(--danger); }
+  .quiz-options button.revealed { background:#1a3a2a; border-color:var(--success); }
+  .quiz-options button:disabled { opacity:0.85; cursor:default; }
+  .quiz-feedback { font-size:0.85rem; margin-top:0.5rem; color:var(--muted); }
+
+  .footer { text-align:center; margin-top:2.5rem; color:var(--muted); font-size:0.85rem; }
+
+  @media (max-width: 640px) {
+    body { padding:1rem; }
+    .answer-card, .quiz-section { padding:1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 class="page-title">阶段 5：task 子智能体委派</h1>
+  <p class="subtitle">掌握 SubAgent 配置、task() 委派机制、多 Agent 协作模式</p>
+  <div id="root"></div>
+
+  <div class="quiz-section">
+    <h2>知识测验</h2>
+    <p class="quiz-score" id="quizScore">已答：0 / 4，正确：0</p>
+    <div id="quizContainer"></div>
+  </div>
+
+  <div class="footer">Deep Agents 学习之旅 — 阶段 5 完成于 2026-05-24 · 15/18 任务完成 (83%)</div>
+</div>
+
+<script>
+  const lessons = [{
+    icon: "\uD83C\uDFD7\uFE0F",
+    title: "什么是子 Agent？为什么需要它？",
+    md: "回想一下：当你让一个 Agent 同时做调研、写作、教学三件事时，它的 system_prompt 会变得非常臃肿，" +
+        "而且很容易在执行中「忘记」某条指令。这就像让一个人同时当记者、编辑和老师——效率低下且容易出错。\n\n" +
+        "**子 Agent（SubAgent）** 就是专门化的小助手。主 Agent 像一个「总编辑」，根据需要把任务委派给不同专家：\n\n" +
+        "- **researcher** 负责调研信息\n" +
+        "- **writer** 负责写文章\n" +
+        "- **teacher** 负责讲解概念\n\n" +
+        "每个子 Agent 有自己独立的 system_prompt 和工具，互不干扰。主 Agent 通过 `task()` 工具来委派。\n\n" +
+        "> **类比**：就像一个项目组——PM 不需要亲自写代码和做设计，ta 只需知道「谁擅长什么」，然后把任务分派给正确的人。"
+  }, {
+    icon: "\uD83D\uDCDD",
+    title: "SubAgent 配置字段详解",
+    md: "子 Agent 通过 `SubAgent` TypedDict 定义，以下是完整字段说明：\n\n" +
+        "| 字段 | 必填 | 类型 | 作用 |\n" +
+        "|------|:--:|------|------|\n" +
+        "| `name` | ✅ | `str` | 唯一标识，主 Agent 用 `task(subagent_type=\"此名称\")` 调用 |\n" +
+        "| `description` | ✅ | `str` | 描述子 Agent 做什么，主 Agent 据此判断**何时委派** |\n" +
+        "| `system_prompt` | ✅ | `str` | 子 Agent 的行为指令 |\n" +
+        "| `tools` | ❌ | `list` | 子 Agent 专用工具，不指定则继承主 Agent 的工具 |\n" +
+        "| `model` | ❌ | `str` | 可为子 Agent 指定不同模型，如 `\"openai:gpt-5.4\"` |\n" +
+        "| `middleware` | ❌ | `list` | 自定义中间件 |\n" +
+        "| `interrupt_on` | ❌ | `dict` | 配置人工审批（需 checkpointer） |\n\n" +
+        "**关键设计原则**：`description` 是最容易被低估的字段。它不是给开发者看的注释——它是主 Agent 决定「是否委派」的判断依据。写 description 应该像写招聘广告：说清楚这个角色**能做什么**，而不是**是什么**。"
+  }, {
+    icon: "\uD83D\uDCBB",
+    title: "核心代码讲解：SubAgent 定义与委派",
+    md: "以下是阶段 5 实践中的核心代码，逐行解释：\n\n" +
+        "```python\n" +
+        "# 第 1 步：定义研究子 Agent\n" +
+        "researcher = {\n" +
+        "    \"name\": \"researcher\",          # ← 唯一名称，task() 用这个匹配\n" +
+        "    \"description\": (                 # ← 主 Agent 看这个决定是否委派\n" +
+        "        \"调研专家，擅长搜索和整理信息。\"\n" +
+        "        \"当你需要了解某个主题时，委派给它。\"\n" +
+        "    ),\n" +
+        "    \"system_prompt\": (               # ← 子 Agent 收到后的行为指令\n" +
+        "        \"你是研究助理。\\n\"           #    \\n = 换行，让指令更清晰\n" +
+        "        \"1. 提取关键信息点\\n\"\n" +
+        "        \"2. 提供结构化回答\\n\"\n" +
+        "        \"3. 先摘要再详述\"\n" +
+        "    ),\n" +
+        "}\n" +
+        "```\n\n" +
+        "```python\n" +
+        "# 第 2 步：创建主 Agent，注册子 Agent\n" +
+        "agent = create_deep_agent(\n" +
+        "    model=model,\n" +
+        "    system_prompt=\"你是总编辑。有 researcher 和 writer 专家可委派。\",\n" +
+        "    subagents=[researcher, writer, teacher],  # ← 注册到主 Agent\n" +
+        "    backend=FilesystemBackend(root_dir=\"./workspace\"),\n" +
+        ")\n" +
+        "```\n\n" +
+        "```python\n" +
+        "# 第 3 步：用户只需发出指令，主 Agent 自动委派\n" +
+        "result = agent.invoke({\n" +
+        "    \"messages\": [{\"role\": \"user\", \"content\": (\n" +
+        "        \"请研究'大语言模型幻觉问题'，\"\n" +
+        "        \"写一篇科普短文，保存到 output/hallucination.md\"\n" +
+        "    )}]\n" +
+        "})\n" +
+        "# ↑ 主 Agent 自动：write_todos → task(researcher) → task(writer) → write_file\n" +
+        "```\n\n" +
+        "**执行流程**：主 Agent 收到指令后，自动调用 `write_todos` 拆成 3 步 → 用 `task(subagent_type=\"researcher\")` 委派调研 → 用 `task(subagent_type=\"writer\")` 委派写作 → 用 `write_file` 保存。整个过程主 Agent 只做协调。"
+  }, {
+    icon: "\uD83D\uDD0D",
+    title: "实际运行结果：从日志看委派过程",
+    md: "运行 `phase5_subagents.py` 后的关键日志片段：\n\n" +
+        "```\n" +
+        "Updated todo list to [\n" +
+        "  {'content': '调研大语言模型中的幻觉问题', 'status': 'in_progress'},\n" +
+        "  {'content': '撰写200字以内的科普短文', 'status': 'pending'},\n" +
+        "  {'content': '保存到 output/hallucination.md', 'status': 'pending'}\n" +
+        "]\n" +
+        "```\n\n" +
+        "主 Agent 先用 `write_todos` 拆解任务：\n\n" +
+        "```\n" +
+        "先进行调研工作，委派给研究专家。\n" +
+        "[researcher 输出 300+ 字的结构化研究报告]\n" +
+        "\n" +
+        "Updated todo list to [\n" +
+        "  {'content': '调研...', 'status': 'completed'},   ← 自动标记完成\n" +
+        "  {'content': '撰写...', 'status': 'in_progress'}\n" +
+        "]\n" +
+        "```\n\n" +
+        "调研完成后自动进入下一步：\n\n" +
+        "```\n" +
+        "调研完成，现在委派写作专家写科普短文。\n" +
+        "[writer 输出 200 字科普文章]\n" +
+        "\n" +
+        "Updated todo list to [\n" +
+        "  {'content': '调研...', 'status': 'completed'},\n" +
+        "  {'content': '撰写...', 'status': 'completed'},\n" +
+        "  {'content': '保存...', 'status': 'completed'}   ← 全部完成\n" +
+        "]\n" +
+        "```\n\n" +
+        "**观察**：主 Agent 每次完成一步后自动更新 todo 状态，然后自动判断下一步该做什么。整个过程无需人工干预——这就是智能体编排（Agent Orchestration）的核心能力。"
+  }, {
+    icon: "\uD83D\uDCA1",
+    title: "费曼项目应用：这个能力会用在哪？",
+    md: "在「费曼学习 Deep Agents」项目中，子 Agent 委派将用于实现**多维度概念拆解**：\n\n" +
+        "| 子 Agent | 费曼项目角色 |\n" +
+        "|----------|------------|\n" +
+        "| `analogy-expert` | 用生活类比解释概念（如「梯度下降像下山」） |\n" +
+        "| `code-demonstrator` | 提供可运行的代码示例 |\n" +
+        "| `visual-explainer` | 用文字描述图示/流程图 |\n" +
+        "| `quiz-generator` | 根据内容自动生成测验题 |\n\n" +
+        "**工作流**：用户输入「我想理解 RNN」→ 主 Agent 规划 3 步 → 同时委派 `analogy-expert` 生成类比、`code-demonstrator` 写示例代码、`visual-explainer` 描述架构图 → 汇总为完整教案。\n\n" +
+        "> 这就是阶段 5 通往阶段 6 的桥梁——下一阶段我们将学习如何编写 `quiz-generator` 这样的**自定义工具**。"
+  }];
+
+  // Render lesson cards
+  const root = document.getElementById('root');
+  lessons.forEach(function(item) {
+    var card = document.createElement('div');
+    card.className = 'answer-card';
+    card.innerHTML = '<div class="card-title"><span class="card-icon">' + item.icon + '</span>' + item.title + '</div>'
+                   + '<div class="md-body">' + marked.parse(item.md) + '</div>';
+    root.appendChild(card);
+  });
+
+  // Quiz data
+  const quizData = [
+    {
+      q: "SubAgent 定义中，哪些字段是必填的？",
+      opts: ["name 和 description", "name、description、system_prompt", "name、description、tools", "name、system_prompt、model"],
+      ans: 1,
+      explain: "三个必填字段：name（唯一标识）、description（主 Agent 据此决定何时委派）、system_prompt（子 Agent 的行为指令）。"
+    },
+    {
+      q: "主 Agent 通过什么工具委派任务给子 Agent？",
+      opts: ["delegate()", "spawn_subagent()", "task(subagent_type=\"名称\")", "call_agent()"],
+      ans: 2,
+      explain: "主 Agent 使用 task() 工具，通过 subagent_type 参数匹配子 Agent 的 name 字段。如 task(subagent_type=\"researcher\")。"
+    },
+    {
+      q: "主 Agent 根据什么字段决定是否把任务委派给某个子 Agent？",
+      opts: ["system_prompt 的内容", "子 Agent 的 name", "子 Agent 的 description", "tools 列表"],
+      ans: 2,
+      explain: "description 是最关键的决策依据。它告诉主 Agent「这个专家擅长什么」，主 Agent 据此判断当前任务是否应该委派。"
+    },
+    {
+      q: "如果不给子 Agent 配置 tools 字段，会发生什么？",
+      opts: ["子 Agent 无法使用任何工具", "子 Agent 继承主 Agent 的工具", "子 Agent 会自动生成工具", "创建 Agent 时会报错"],
+      ans: 1,
+      explain: "tools 是可选字段。不配置时，子 Agent 自动继承主 Agent 的 default_tools（包括 write_todos、write_file、read_file 等）。"
+    }
+  ];
+
+  // Quiz logic
+  const STORAGE_KEY = 'deepagents-phase5-quiz';
+  let quizState = {};
+  try {
+    quizState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch(e) {}
+
+  function saveQuiz() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(quizState));
+  }
+
+  function updateScore() {
+    var answered = Object.keys(quizState).length;
+    var correct = Object.values(quizState).filter(function(v) { return v === true; }).length;
+    document.getElementById('quizScore').textContent = '已答：' + answered + ' / 4，正确：' + correct;
+  }
+
+  var quizContainer = document.getElementById('quizContainer');
+  quizData.forEach(function(item, idx) {
+    var div = document.createElement('div');
+    div.className = 'quiz-item';
+    div.innerHTML = '<h3>' + (idx + 1) + '. ' + item.q + '</h3><div class="quiz-options" id="q' + idx + '"></div>'
+                  + '<p class="quiz-feedback" id="fb' + idx + '"></p>';
+    quizContainer.appendChild(div);
+
+    var optsDiv = document.getElementById('q' + idx);
+    item.opts.forEach(function(opt, optIdx) {
+      var btn = document.createElement('button');
+      btn.textContent = String.fromCharCode(65 + optIdx) + '. ' + opt;
+      btn.addEventListener('click', function() {
+        if (quizState[idx] !== undefined) return; // already answered
+        var isCorrect = (optIdx === item.ans);
+        quizState[idx] = isCorrect;
+        saveQuiz();
+        updateScore();
+
+        // Highlight correct answer
+        var allBtns = optsDiv.querySelectorAll('button');
+        allBtns.forEach(function(b, bi) {
+          b.disabled = true;
+          if (bi === item.ans) b.classList.add('revealed');
+        });
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+        document.getElementById('fb' + idx).textContent = isCorrect ? '✓ 正确！' : '✗ 不正确。' + item.explain;
+      });
+      // Restore previous answer
+      if (quizState[idx] !== undefined) {
+        btn.disabled = true;
+        var allBtns = optsDiv.querySelectorAll('button');
+        allBtns.forEach(function(b, bi) {
+          b.disabled = true;
+          if (bi === item.ans) b.classList.add('revealed');
+          if (bi === optIdx && quizState[idx] === true) b.classList.add('correct');
+          if (bi === optIdx && quizState[idx] === false) b.classList.add('wrong');
+        });
+        if (quizState[idx] === false) {
+          document.getElementById('fb' + idx).textContent = '✗ 不正确。' + item.explain;
+        } else {
+          document.getElementById('fb' + idx).textContent = '✓ 正确！';
+        }
+      }
+      optsDiv.appendChild(btn);
+    });
+  });
+
+  updateScore();
+</script>
+</body>
+</html>
