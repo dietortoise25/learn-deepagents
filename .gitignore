@@ -19,3 +19,9 @@ build/
 .idea/
 *.swp
 *.swo
+
+# Agent 工作目录（运行时生成）
+agent-workspace/
+
+# 本地设置
+.claude/settings.local.json
