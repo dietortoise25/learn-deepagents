@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Agents 学习进度追踪</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --border: #334155;
+    --phase-1: #8b5cf6;
+    --phase-2: #3b82f6;
+    --phase-3: #06b6d4;
+    --phase-4: #10b981;
+    --phase-5: #f59e0b;
+    --phase-6: #ef4444;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem;
+    line-height: 1.6;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.5rem;
+  }
+  .header p { color: var(--muted); font-size: 0.95rem; }
+
+  /* Progress Bar */
+  .progress-section { margin-bottom: 2.5rem; }
+  .progress-stats {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+  }
+  .progress-percent { color: var(--accent); font-weight: 700; font-size: 1.1rem; }
+  .progress-track {
+    height: 10px;
+    background: var(--card);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #818cf8);
+    border-radius: 5px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  /* Phase Cards */
+  .phases { display: flex; flex-direction: column; gap: 1.25rem; }
+  .phase-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.4s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .phase-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    transition: background 0.4s ease;
+  }
+  .phase-card.completed {
+    border-color: var(--success);
+    animation: bounceIn 0.5s ease;
+  }
+  .phase-card.completed::before { background: var(--success); }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .phase-badge {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .phase-card:nth-child(1) .phase-badge { background: var(--phase-1); }
+  .phase-card:nth-child(2) .phase-badge { background: var(--phase-2); }
+  .phase-card:nth-child(3) .phase-badge { background: var(--phase-3); }
+  .phase-card:nth-child(4) .phase-badge { background: var(--phase-4); }
+  .phase-card:nth-child(5) .phase-badge { background: var(--phase-5); }
+  .phase-card:nth-child(6) .phase-badge { background: var(--phase-6); }
+
+  .phase-card.completed .phase-badge { background: var(--success); }
+
+  .phase-info h3 { font-size: 1.1rem; font-weight: 600; }
+  .phase-info .goal { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
+
+  .phase-tasks { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+  .phase-tasks li { display: flex; align-items: flex-start; gap: 0.6rem; }
+
+  .phase-tasks input[type="checkbox"] {
+    appearance: none;
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 2px;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+  .phase-tasks input[type="checkbox"]:checked {
+    background: var(--success);
+    border-color: var(--success);
+  }
+  .phase-tasks input[type="checkbox"]:checked::after {
+    content: '✓';
+    position: absolute;
+    top: -1px; left: 3px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.8rem;
+  }
+  .phase-tasks label {
+    cursor: pointer;
+    font-size: 0.92rem;
+    color: var(--text);
+    transition: all 0.2s ease;
+  }
+  .phase-tasks input[type="checkbox"]:checked + label {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  /* Reset Button */
+  .reset-btn {
+    display: block;
+    margin: 2rem auto 0;
+    padding: 0.6rem 1.5rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+  }
+  .reset-btn:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  @keyframes bounceIn {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    body { padding: 1rem; }
+    .header h1 { font-size: 1.5rem; }
+    .phase-card { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Deep Agents 学习之旅</h1>
+    <p>从零掌握智能体框架 — 6个阶段循序渐进</p>
+  </div>
+
+  <div class="progress-section">
+    <div class="progress-stats">
+      <span>整体进度</span>
+      <span class="progress-percent" id="progressPercent">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div style="text-align:right;margin-top:4px;font-size:0.8rem;color:var(--muted)">
+      <span id="completedCount">0</span> / <span id="totalCount">18</span> 个任务完成
+    </div>
+  </div>
+
+  <div class="phases">
+    <!-- Phase 1 -->
+    <div class="phase-card" id="phase-1">
+      <div class="phase-header">
+        <div class="phase-badge">1</div>
+        <div class="phase-info">
+          <h3>准备与环境搭建</h3>
+          <p class="goal">安装依赖、配置模型，跑通 Hello World 智能体</p>
+        </div>
+      </div>
+      <ul class="phase-tasks">
+        <li><input type="checkbox" data-phase="1" data-task="1" id="t1-1"><label for="t1-1">安装 deepagents 和 langchain 依赖</label></li>
+        <li><input type="checkbox" data-phase="1" data-task="2" id="t1-2"><label for="t1-2">配置 API Keys（Anthropic / OpenAI）</label></li>
+        <li><input type="checkbox" data-phase="1" data-task="3" id="t1-3"><label for="t1-3">跑通 Hello World 智能体</label></li>
+      </ul>
+    </div>
+
+    <!-- Phase 2 -->
+    <div class="phase-card" id="phase-2">
+      <div class="phase-header">
+        <div class="phase-badge">2</div>
+        <div class="phase-info">
+          <h3>理解基础智能体</h3>
+          <p class="goal">理解 create_deep_agent 函数，学会定义基础 Agent</p>
+        </div>
+      </div>
+      <ul class="phase-tasks">
+        <li><input type="checkbox" data-phase="2" data-task="1" id="t2-1"><label for="t2-1">理解 create_deep_agent 每个参数的作用</label></li>
+        <li><input type="checkbox" data-phase="2" data-task="2" id="t2-2"><label for="t2-2">创建无自定义工具的 Agent 并调用</label></li>
+        <li><input type="checkbox" data-phase="2" data-task="3" id="t2-3"><label for="t2-3">理解 agent.invoke() 的输入输出结构</label></li>
+      </ul>
+    </div>
+
+    <!-- Phase 3 -->
+    <div class="phase-card" id="phase-3">
+      <div class="phase-header">
+        <div class="phase-badge">3</div>
+        <div class="phase-info">
+          <h3>write_todos 任务规划</h3>
+          <p class="goal">让 Agent 在执行前先列出待办清单，实现任务规划</p>
+        </div>
+      </div>
+      <ul class="phase-tasks">
+        <li><input type="checkbox" data-phase="3" data-task="1" id="t3-1"><label for="t3-1">理解 write_todos 工具的原理</label></li>
+        <li><input type="checkbox" data-phase="3" data-task="2" id="t3-2"><label for="t3-2">定义多步骤任务让 Agent 自动规划</label></li>
+        <li><input type="checkbox" data-phase="3" data-task="3" id="t3-3"><label for="t3-3">掌握任务状态管理（pending/in_progress/completed）</label></li>
+      </ul>
+    </div>
+
+    <!-- Phase 4 -->
+    <div class="phase-card" id="phase-4">
+      <div class="phase-header">
+        <div class="phase-badge">4</div>
+        <div class="phase-info">
+          <h3>文件系统管理上下文</h3>
+          <p class="goal">引入文件系统，让 Agent 能读写文件、管理上下文</p>
+        </div>
+      </div>
+      <ul class="phase-tasks">
+        <li><input type="checkbox" data-phase="4" data-task="1" id="t4-1"><label for="t4-1">配置 FilesystemMiddleware 和 FilesystemBackend</label></li>
+        <li><input type="checkbox" data-phase="4" data-task="2" id="t4-2"><label for="t4-2">掌握 write_file / read_file 工具</label></li>
+        <li><input type="checkbox" data-phase="4" data-task="3" id="t4-3"><label for="t4-3">学会 ls / glob / grep 文件检索</label></li>
+      </ul>
+    </div>
+
+    <!-- Phase 5 -->
+    <div class="phase-card" id="phase-5">
+      <div class="phase-header">
+        <div class="phase-badge">5</div>
+        <div class="phase-info">
+          <h3>task 子智能体委派</h3>
+          <p class="goal">通过 task 工具创建专门的子 Agent，实现多智能体协作</p>
+        </div>
+      </div>
+      <ul class="phase-tasks">
+        <li><input type="checkbox" data-phase="5" data-task="1" id="t5-1"><label for="t5-1">理解 SubAgent 的配置字段（name/description/prompt/tools）</label></li>
+        <li><input type="checkbox" data-phase="5" data-task="2" id="t5-2"><label for="t5-2">实践单个子 Agent 委派（研究任务）</label></li>
+        <li><input type="checkbox" data-phase="5" data-task="3" id="t5-3"><label for="t5-3">实现多 Agent 协作（研究 + 写作分工）</label></li>
+      </ul>
+    </div>
+
+    <!-- Phase 6 -->
+    <div class="phase-card" id="phase-6">
+      <div class="phase-header">
+        <div class="phase-badge">6</div>
+        <div class="phase-info">
+          <h3>工具链扩展与中间件</h3>
+          <p class="goal">掌握自定义工具和中间件架构，理解审批机制</p>
+        </div>
+      </div>
+      <ul class="phase-tasks">
+        <li><input type="checkbox" data-phase="6" data-task="1" id="t6-1"><label for="t6-1">定义自定义工具（name/description/args_schema）</label></li>
+        <li><input type="checkbox" data-phase="6" data-task="2" id="t6-2"><label for="t6-2">理解默认中间件栈架构</label></li>
+        <li><input type="checkbox" data-phase="6" data-task="3" id="t6-3"><label for="t6-3">配置 Human-in-the-loop 审批机制</label></li>
+      </ul>
+    </div>
+  </div>
+
+  <button class="reset-btn" onclick="resetProgress()">重置进度</button>
+</div>
+
+<script>
+  const STORAGE_KEY = 'deepagents-course-progress';
+
+  function loadProgress() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
+      return data ? JSON.parse(data) : {};
+    } catch { return {}; }
+  }
+
+  function saveProgress(state) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function updateUI() {
+    const allCbs = document.querySelectorAll('.phase-tasks input[type="checkbox"]');
+    let completed = 0;
+    const total = allCbs.length;
+    const phaseStates = {};
+
+    allCbs.forEach(cb => {
+      if (cb.checked) completed++;
+      const phase = cb.dataset.phase;
+      if (!phaseStates[phase]) phaseStates[phase] = { total: 0, done: 0 };
+      phaseStates[phase].total++;
+      if (cb.checked) phaseStates[phase].done++;
+    });
+
+    // Update progress bar
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    document.getElementById('progressPercent').textContent = pct + '%';
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('completedCount').textContent = completed;
+
+    // Update phase cards
+    Object.entries(phaseStates).forEach(([phase, state]) => {
+      const card = document.getElementById('phase-' + phase);
+      if (state.done === state.total && state.total > 0) {
+        card.classList.add('completed');
+      } else {
+        card.classList.remove('completed');
+      }
+    });
+  }
+
+  function resetProgress() {
+    if (confirm('确定要重置所有学习进度吗？此操作不可撤销。')) {
+      localStorage.removeItem(STORAGE_KEY);
+      document.querySelectorAll('.phase-tasks input[type="checkbox"]').forEach(cb => cb.checked = false);
+      updateUI();
+    }
+  }
+
+  // Initialize
+  const saved = loadProgress();
+  document.querySelectorAll('.phase-tasks input[type="checkbox"]').forEach(cb => {
+    const key = 'p' + cb.dataset.phase + 't' + cb.dataset.task;
+    if (saved[key]) cb.checked = true;
+    cb.addEventListener('change', () => {
+      const state = loadProgress();
+      state[key] = cb.checked;
+      saveProgress(state);
+      updateUI();
+    });
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
