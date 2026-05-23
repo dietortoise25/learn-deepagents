@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阶段 6：工具链扩展与中间件 — 教案</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --text: #e2e8f0;
+    --muted: #94a3b8; --accent: #38bdf8; --border: #334155;
+    --code-bg: #0d1117; --yellow: #fbbf24; --success: #4ade80;
+    --danger: #f87171; --phase-6: #ef4444;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Inter','Segoe UI',system-ui,sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height:100vh; padding:2rem; line-height:1.8;
+  }
+  .container { max-width:820px; margin:0 auto; }
+  h1.page-title {
+    font-size:2rem; font-weight:800;
+    background: linear-gradient(135deg, var(--accent), #818cf8);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .subtitle { color:var(--muted); margin:0.5rem 0 2.5rem; font-size:0.95rem; }
+  .answer-card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:14px; padding:2rem; margin-bottom:1.5rem;
+    transition: border-color 0.3s;
+  }
+  .answer-card:hover { border-color: var(--accent); }
+  .card-title { font-size:1.35rem; font-weight:700; margin-bottom:1.25rem; }
+  .card-icon { font-size:1.5rem; margin-right:0.5rem; }
+
+  .md-body h2 { color:var(--accent); font-size:1.2rem; margin:1.6rem 0 0.7rem; border-left:3px solid var(--accent); padding-left:0.75rem; }
+  .md-body h3 { color:var(--text); font-size:1.05rem; margin:1.2rem 0 0.5rem; font-weight:600; }
+  .md-body p { margin-bottom:0.85rem; }
+  .md-body ul, .md-body ol { margin:0.5rem 0 1rem 1.5rem; }
+  .md-body li { margin-bottom:0.35rem; }
+  .md-body strong { color:var(--yellow); font-weight:600; }
+  .md-body em { color:var(--accent); font-style:italic; }
+  .md-body code { background:var(--code-bg); color:#7ee787; padding:0.15em 0.4em; border-radius:4px; font-size:0.9em; }
+  .md-body pre {
+    background:var(--code-bg); border:1px solid var(--border);
+    border-radius:8px; padding:1.25rem; overflow-x:auto; margin:1rem 0;
+    font-size:0.85rem; line-height:1.6;
+  }
+  .md-body pre code { background:none; padding:0; color:#c9d1d9; }
+  .md-body blockquote { border-left:3px solid var(--accent); padding-left:1rem; margin:1rem 0; color:var(--muted); font-style:italic; }
+  .md-body table { width:100%; border-collapse:collapse; margin:1rem 0; }
+  .md-body th, .md-body td { border:1px solid var(--border); padding:0.55rem 0.8rem; text-align:left; }
+  .md-body th { background:#1a2332; color:var(--accent); font-weight:600; }
+  .md-body hr { border:none; border-top:1px solid var(--border); margin:1.5rem 0; }
+
+  .quiz-section {
+    background: var(--card); border: 1px solid var(--phase-6);
+    border-radius: 14px; padding: 2rem; margin-top: 2rem;
+  }
+  .quiz-section h2 { font-size:1.5rem; font-weight:700; margin-bottom:0.5rem; color: var(--phase-6); }
+  .quiz-score { font-size:0.95rem; color:var(--muted); margin-bottom:1.5rem; }
+  .quiz-item { background:#162032; border:1px solid var(--border); border-radius:10px; padding:1.25rem; margin-bottom:1rem; }
+  .quiz-item h3 { font-size:1rem; margin-bottom:0.8rem; font-weight:600; }
+  .quiz-options { display:flex; flex-direction:column; gap:0.5rem; }
+  .quiz-options button {
+    text-align:left; padding:0.6rem 1rem;
+    background:var(--code-bg); border:1px solid var(--border);
+    border-radius:8px; color:var(--text); cursor:pointer;
+    font-size:0.9rem; transition: all 0.2s ease;
+  }
+  .quiz-options button:hover:not(:disabled) { border-color:var(--accent); background:#1a2332; }
+  .quiz-options button.correct { background:#14532d; border-color:var(--success); color:var(--success); }
+  .quiz-options button.wrong { background:#7f1d1d; border-color:var(--danger); color:var(--danger); }
+  .quiz-options button.revealed { background:#1a3a2a; border-color:var(--success); }
+  .quiz-options button:disabled { opacity:0.85; cursor:default; }
+  .quiz-feedback { font-size:0.85rem; margin-top:0.5rem; color:var(--muted); }
+  .footer { text-align:center; margin-top:2.5rem; color:var(--muted); font-size:0.85rem; }
+
+  @media (max-width: 640px) {
+    body { padding:1rem; }
+    .answer-card, .quiz-section { padding:1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 class="page-title">阶段 6：工具链扩展与中间件</h1>
+  <p class="subtitle">掌握自定义工具、中间件栈架构、Human-in-the-loop 审批 — 六阶段学习终点站</p>
+  <div id="root"></div>
+
+  <div class="quiz-section">
+    <h2>知识测验</h2>
+    <p class="quiz-score" id="quizScore">已答：0 / 4，正确：0</p>
+    <div id="quizContainer"></div>
+  </div>
+
+  <div class="footer">Deep Agents 学习之旅 — 全部 6 阶段完成 · 18/18 任务完成 (100%)</div>
+</div>
+
+<script>
+  const lessons = [{
+    icon: "\uD83D\uDD27",
+    title: "自定义工具：两种定义方式",
+    md: "deepagents 支持两种方式定义自定义工具，原理相同——Agent 通过函数的**类型注解**和**docstring**自动理解工具的用途和参数。\n\n" +
+        "**方式一：普通函数（推荐）**\n\n" +
+        "```python\n" +
+        "def save_learning_note(topic: str, content: str) -> str:\n" +
+        "    \"\"\"保存学习笔记到本地文件。\n" +
+        "    使用场景：当用户说「记下来」「保存笔记」时调用。\n" +
+        "    参数 topic 是笔记标题，content 是笔记正文。\n" +
+        "    \"\"\"\n" +
+        "    # 实现逻辑...\n" +
+        "    return \"笔记已保存\"\n" +
+        "```\n\n" +
+        "- 函数名 → 工具名\n" +
+        "- 类型注解 → 参数 schema（自动推导 `topic: str`, `content: str`）\n" +
+        "- docstring → 工具描述（Agent 据此判断何时调用）\n" +
+        "- 返回值 → 工具执行结果\n\n" +
+        "**方式二：@tool 装饰器**\n\n" +
+        "```python\n" +
+        "from langchain.tools import tool\n\n" +
+        "@tool(parse_docstring=True)\n" +
+        "def remove_file(path: str) -> str:\n" +
+        "    \"\"\"Delete a file. Use when user wants to remove a file.\n" +
+        "    Args:\n" +
+        "        path: Path to the file to delete\n" +
+        "    \"\"\"\n" +
+        "    os.remove(path)\n" +
+        "    return f\"Deleted {path}\"\n" +
+        "```\n\n" +
+        "> **关键原则**：docstring 决定 Agent 是否调用你的工具。写得像「使用说明书」：什么时候用、参数什么含义、返回什么。"
+  }, {
+    icon: "\uD83C\uDFD7\uFE0F",
+    title: "中间件栈：Agent 的六层骨架",
+    md: "`create_deep_agent()` 默认注册 6 个中间件，按顺序逐层处理消息：\n\n" +
+        "| 顺序 | 中间件 | 提供的工具/能力 |\n" +
+        "|:--:|------|------|\n" +
+        "| 1 | `TodoListMiddleware` | `write_todos` 任务规划 |\n" +
+        "| 2 | `FilesystemMiddleware` | `write_file` `read_file` `ls` `glob` `grep` `edit_file` |\n" +
+        "| 3 | `SubAgentMiddleware` | `task()` 子 Agent 委派 |\n" +
+        "| 4 | `SummarizationMiddleware` | 长对话自动摘要，防止上下文溢出 |\n" +
+        "| 5 | `AnthropicPromptCachingMiddleware` | Anthropic 模型缓存优化 |\n" +
+        "| 6 | `PatchToolCallsMiddleware` | 修复被中断的工具调用 |\n\n" +
+        "**类比你就能记住**：中间件栈就像一个**厨房流水线**——\n\n" +
+        "- ① 菜单规划（写菜谱）→ ② 食材存储（冰箱/切菜）→ ③ 厨师分工（谁炒谁切）→ ④ 出菜整理（摆盘）→ ⑤ 保温（缓存）→ ⑥ 补救（做坏了重来）\n\n" +
+        "你可以在 `middleware` 参数中注入自定义中间件来扩展能力，但默认栈已经覆盖了 Agent 最核心的需求。"
+  }, {
+    icon: "\uD83D\uDCBB",
+    title: "核心代码：自定义工具 + HITL 完整示例",
+    md: "以下是 `phase6_custom_tools.py` 的核心片段，逐层拆解：\n\n" +
+        "```python\n" +
+        "# 第 1 层：定义工具（纯函数，Agent 自动识别）\n" +
+        "def save_learning_note(topic: str, content: str) -> str:\n" +
+        "    \"\"\"保存学习笔记。当用户说「记下来」时调用。\"\"\"\n" +
+        "    # ... 文件写入逻辑\n" +
+        "    return f\"笔记已保存到 {filepath}\"\n\n" +
+        "def get_learning_progress() -> str:\n" +
+        "    \"\"\"查看学习进度。当用户问「进度如何」时调用。\"\"\"\n" +
+        "    # ... 读取笔记目录\n" +
+        "    return f\"已记录 {len(files)} 篇笔记\"\n\n" +
+        "# 第 2 层：创建 Agent，注册工具 + 配置审批\n" +
+        "agent = create_deep_agent(\n" +
+        "    model=model,\n" +
+        "    tools=[save_learning_note, get_learning_progress],\n" +
+        "    # ↓ 第 3 层：Human-in-the-loop\n" +
+        "    interrupt_on={\n" +
+        "        \"write_file\": True,    # 写文件 → 需人工审批\n" +
+        "        \"edit_file\": True,     # 编辑文件 → 需人工审批\n" +
+        "        # save_learning_note 不加 → 自动通过\n" +
+        "    },\n" +
+        "    checkpointer=MemorySaver(), # 必须！否则 interrupt_on 不生效\n" +
+        ")\n" +
+        "```\n\n" +
+        "`interrupt_on` 配置的四种决策模式：\n\n" +
+        "- `True` → 默认：approve / edit / reject / respond 四种操作\n" +
+        "- `False` → 不需要审批（或不加到此字典）\n" +
+        "- `{\"allowed_decisions\": [\"approve\", \"reject\"]}` → 只允许批准/拒绝\n" +
+        "- 不配置 → 无审批，直接执行"
+  }, {
+    icon: "\uD83D\uDE80",
+    title: "六阶段回顾：从 Hello World 到完整 Agent 应用",
+    md: "回顾六个阶段，你构建了一个完整的 Agent 能力栈：\n\n" +
+        "| 阶段 | 能力 | 对应中间件 | 费曼项目应用 |\n" +
+        "|:--:|------|------|------|\n" +
+        "| 1 | 环境搭建 | - | 项目骨架 |\n" +
+        "| 2 | `create_deep_agent` | - | 费曼讲师核心 |\n" +
+        "| 3 | `write_todos` | TodoListMiddleware | 教案生成前自动规划 |\n" +
+        "| 4 | 文件系统 | FilesystemMiddleware | 学习笔记/进度持久化 |\n" +
+        "| 5 | `task()` 委派 | SubAgentMiddleware | 多维度拆解概念 |\n" +
+        "| 6 | 自定义工具 + HITL | 自定义工具注入 | 测验生成 + 内容审核 |\n\n" +
+        "> **你现在不仅能写 Agent，还能设计 Agent 的能力边界的协作模式。** 这就是从「使用框架」到「驾驭框架」的转变。"
+  }];
+
+  const root = document.getElementById('root');
+  lessons.forEach(function(item) {
+    var card = document.createElement('div');
+    card.className = 'answer-card';
+    card.innerHTML = '<div class="card-title"><span class="card-icon">' + item.icon + '</span>' + item.title + '</div>'
+                   + '<div class="md-body">' + marked.parse(item.md) + '</div>';
+    root.appendChild(card);
+  });
+
+  const quizData = [
+    {
+      q: "自定义工具时，Agent 通过什么信息判断何时调用该工具？",
+      opts: ["函数名", "类型注解（type hints）", "docstring（文档字符串）", "返回值类型"],
+      ans: 2,
+      explain: "docstring 是最关键的调用依据。Agent 读取它来判断「用户当前的需求是否匹配这个工具的用途」。类型注解用于推导参数 schema，函数名用于工具标识，但调用决策靠 docstring。"
+    },
+    {
+      q: "deepagents 默认中间件栈中，哪一层负责任务规划？",
+      opts: ["FilesystemMiddleware", "SubAgentMiddleware", "TodoListMiddleware", "SummarizationMiddleware"],
+      ans: 2,
+      explain: "TodoListMiddleware 提供 write_todos 工具，让 Agent 在执行前先列出待办清单。它是中间件栈的第一层。"
+    },
+    {
+      q: "配置 Human-in-the-loop 时，哪个参数是必须的？",
+      opts: ["interrupt_on 字典", "checkpointer", "backend", "subagents"],
+      ans: 1,
+      explain: "checkpointer 是 HITL 的必要条件。不配置 checkpointer，interrupt_on 不会生效。MemorySaver() 是最简单的内存实现。"
+    },
+    {
+      q: "interrupt_on 设为 True 时，默认提供哪些操作？",
+      opts: ["仅 approve（批准）", "approve 和 reject", "approve、edit、reject、respond", "approve 和 respond"],
+      ans: 2,
+      explain: "True 提供完整四选项：approve（批准执行）、edit（修改参数后执行）、reject（拒绝）、respond（回复消息给 Agent）。"
+    }
+  ];
+
+  const STORAGE_KEY = 'deepagents-phase6-quiz';
+  let quizState = {};
+  try { quizState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e) {}
+
+  function saveQuiz() { localStorage.setItem(STORAGE_KEY, JSON.stringify(quizState)); }
+  function updateScore() {
+    var answered = Object.keys(quizState).length;
+    var correct = Object.values(quizState).filter(function(v) { return v === true; }).length;
+    document.getElementById('quizScore').textContent = '已答：' + answered + ' / 4，正确：' + correct;
+  }
+
+  var quizContainer = document.getElementById('quizContainer');
+  quizData.forEach(function(item, idx) {
+    var div = document.createElement('div');
+    div.className = 'quiz-item';
+    div.innerHTML = '<h3>' + (idx + 1) + '. ' + item.q + '</h3><div class="quiz-options" id="q' + idx + '"></div>'
+                  + '<p class="quiz-feedback" id="fb' + idx + '"></p>';
+    quizContainer.appendChild(div);
+    var optsDiv = document.getElementById('q' + idx);
+    item.opts.forEach(function(opt, optIdx) {
+      var btn = document.createElement('button');
+      btn.textContent = String.fromCharCode(65 + optIdx) + '. ' + opt;
+      btn.addEventListener('click', function() {
+        if (quizState[idx] !== undefined) return;
+        var isCorrect = (optIdx === item.ans);
+        quizState[idx] = isCorrect; saveQuiz(); updateScore();
+        var allBtns = optsDiv.querySelectorAll('button');
+        allBtns.forEach(function(b, bi) { b.disabled = true; if (bi === item.ans) b.classList.add('revealed'); });
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+        document.getElementById('fb' + idx).textContent = isCorrect ? '✓ 正确！' : '✗ 不正确。' + item.explain;
+      });
+      if (quizState[idx] !== undefined) {
+        btn.disabled = true;
+        optsDiv.querySelectorAll('button').forEach(function(b, bi) {
+          b.disabled = true; if (bi === item.ans) b.classList.add('revealed');
+        });
+        if (quizState[idx] === true && optIdx === item.ans) btn.classList.add('correct');
+        if (quizState[idx] === false && optIdx !== item.ans && document.querySelector('#q' + idx + ' button.correct') === null && item.ans === optIdx) btn.classList.add('revealed');
+        if (quizState[idx] === false) { document.getElementById('fb' + idx).textContent = '✗ 不正确。' + item.explain; }
+        else { document.getElementById('fb' + idx).textContent = '✓ 正确！'; }
+      }
+      optsDiv.appendChild(btn);
+    });
+  });
+  updateScore();
+</script>
+</body>
+</html>
